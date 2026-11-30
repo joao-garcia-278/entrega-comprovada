@@ -27,7 +27,7 @@ Granularidade: uma entrada por semana de aula, com as decisões, o que foi produ
 - **Redesign geral** das quatro telas, com visual de sinalização viária (asfalto e faixa amarela). O painel do SAC ganhou barra lateral e a aba "Piloto A/B" com gráfico diário, motivos das contestações e sensibilidade.
 - Proposta comercial: 12 semanas em 4 fases, 510 h a R$ 180/h, total de R$ 107.910 com 10% de contingência (estimativa).
 - Testes: 28 passando (6 novos para o simulador).
-- Pendente: rodar o prompt do Auditor (seção 8 da proposta) em um segundo LLM e anexar a saída em `docs/auditoria/`.
+- Auditoria por um segundo LLM (ChatGPT, 30/11) com o prompt do Auditor: saída em `docs/auditoria/auditoria_chatgpt_2026-11-30.md` e verificação do grupo em `docs/auditoria/tratamento_auditoria.md`. Contas e orçamento confirmados; faltavam explicações (motivos sorteados no Monte Carlo, 132 h × 127 h, link para o código) e há ajustes de definição dos KPIs.
 
 ### Aula 3 — 17/11 — exceções e atendimento
 
@@ -70,4 +70,4 @@ Granularidade: uma entrada por semana de aula, com as decisões, o que foi produ
 
 ## Uso de LLMs
 
-O grupo usou o Claude (Anthropic) como assistente para pesquisa, código, slides e redação. A estratégia de auditoria da proposta prevê a revisão por um segundo LLM com a persona "Auditor"; as saídas ficam em `docs/auditoria/`.
+O grupo usou o Claude (Anthropic) como assistente para pesquisa, código, slides e redação. A proposta foi auditada por um segundo LLM (ChatGPT) com a persona "Auditor"; a saída e o tratamento estão em `docs/auditoria/`.
