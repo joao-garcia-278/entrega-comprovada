@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrega Comprovada · Brasil Web Transportes</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="./"><span class="marca-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke="#22272e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="marca-nome">Entrega Comprovada<small>Brasil Web Transportes · protótipo PCS3869</small></span></a>
+  </header>
+
+  <section class="capa">
+    <div class="dentro">
+      <div>
+        <h1>Nenhuma baixa sem evidência.</h1>
+        <p>Hoje o status “entregue” é declarado pelo motorista. Aqui ele só existe quando três provas chegam juntas, e cada contestação vira dado para medir e melhorar a operação.</p>
+      </div>
+      <div class="regra" aria-label="As três provas da baixa">
+        <div><span class="n">1</span>Foto do produto no local</div>
+        <div><span class="n">2</span>GPS dentro de 150 m do endereço</div>
+        <div><span class="n">3</span>PIN que só o cliente recebeu</div>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <div class="atalhos">
+      <a class="cartao atalho" href="sac.html#piloto">
+        <h3>Piloto A/B e KPIs <span class="seta">›</span></h3>
+        <p class="suave">Controle × sistema em um mês simulado: contestações, entrega na 1ª tentativa e tempo de resposta.</p>
+      </a>
+      <a class="cartao atalho" href="sac.html">
+        <h3>Painel do SAC <span class="seta">›</span></h3>
+        <p class="suave">Indicadores, fila de ocorrências, evidências de cada entrega e montagem de rotas.</p>
+      </a>
+      <a class="cartao atalho" href="motorista.html">
+        <h3>App do motorista <span class="seta">›</span></h3>
+        <p class="suave">Rota do dia e baixa com foto, GPS e PIN. Funciona sem sinal e envia depois.</p>
+      </a>
+      <a class="cartao atalho" href="rastreio.html">
+        <h3>Rastreio do cliente <span class="seta">›</span></h3>
+        <p class="suave">Status comprovado, nova previsão em caso de atraso e contestação.</p>
+      </a>
+    </div>
+
+    <h2>Acessos de demonstração</h2>
+    <div class="cartao tabela-rolagem">
+      <table>
+        <tr><th>Painel do SAC</th><td><code>sac-demo</code></td></tr>
+        <tr><th>Motorista Carlos</th><td><code>mot-carlos-demo</code> · pedidos BW1001 a BW1004</td></tr>
+        <tr><th>Motorista Renata</th><td><code>mot-renata-demo</code> · pedidos BW1005 a BW1008</td></tr>
+        <tr><th>Cliente</th><td>Pedido <code>BW1001</code> com final de telefone <code>0001</code>, e assim por diante</td></tr>
+        <tr><th>API das lojas</th><td>Header <code>X-API-Key: loja-eletro-demo</code> · <a href="docs">documentação interativa</a></td></tr>
+      </table>
+    </div>
+  </main>
+</body>
+</html>

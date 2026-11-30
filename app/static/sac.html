@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel do SAC · Entrega Comprovada</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="./"><span class="marca-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke="#22272e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="marca-nome">Entrega Comprovada<small>Painel do SAC e da gestão</small></span></a>
+    <div class="direita"><button class="secundario oculto" id="btn-sair">Sair</button></div>
+  </header>
+
+  <main id="tela-login" class="estreito oculto">
+    <section class="cartao">
+      <h3>Entrar no painel</h3>
+      <label for="token">Token do SAC</label>
+      <input id="token" type="password" placeholder="sac-demo">
+      <div class="botoes"><button id="btn-entrar">Entrar</button></div>
+      <div id="msg-login" class="oculto"></div>
+    </section>
+  </main>
+
+  <div id="painel" class="painel oculto">
+    <nav class="lateral abas" aria-label="Seções do painel">
+      <button data-aba="visao" class="ativa">Indicadores</button>
+      <button data-aba="ocorrencias">Ocorrências <span class="contador oculto" id="cont-ocorr"></span></button>
+      <button data-aba="pedidos">Pedidos e evidências</button>
+      <button data-aba="piloto">Piloto A/B</button>
+      <button data-aba="operacao">Operação</button>
+    </nav>
+
+    <section class="conteudo">
+      <div id="msg" class="oculto"></div>
+
+      <div data-conteudo="visao">
+        <div class="cab-pagina"><div><h1>Indicadores da operação</h1><p class="suave">Calculados a partir das baixas comprovadas e das contestações registradas.</p></div>
+          <button class="secundario" id="btn-atualizar">Atualizar</button></div>
+        <div class="kpis-principais" id="kpis"></div>
+        <div class="kpis-secundarios" id="kpis-sec"></div>
+        <h2>Por motorista</h2><div class="cartao tabela-rolagem" id="t-motorista"></div>
+        <div class="grade">
+          <div><h2>Por loja</h2><div class="cartao tabela-rolagem" id="t-loja"></div></div>
+          <div><h2>Por rota</h2><div class="cartao tabela-rolagem" id="t-rota"></div></div>
+        </div>
+      </div>
+
+      <div data-conteudo="ocorrencias" class="oculto">
+        <div class="cab-pagina"><div><h1>Ocorrências</h1><p class="suave">Contestações de clientes, baixas rejeitadas, PINs bloqueados e avisos de atraso.</p></div>
+          <label class="check"><input type="checkbox" id="so-abertas" checked> Só abertas</label></div>
+        <div id="lista-ocorrencias"></div>
+      </div>
+
+      <div data-conteudo="pedidos" class="oculto">
+        <div class="cab-pagina"><div><h1>Pedidos e evidências</h1><p class="suave">Foto, posição, precisão do GPS e PIN de cada tentativa.</p></div>
+          <div style="display:flex;gap:8px"><input id="busca" placeholder="BW1001" aria-label="Código do pedido" style="width:160px"><button id="btn-buscar">Abrir</button></div></div>
+        <div id="detalhe"></div>
+        <div class="cartao tabela-rolagem" id="lista-pedidos"></div>
+      </div>
+
+      <div data-conteudo="piloto" class="oculto">
+        <div class="cab-pagina"><div><h1>Piloto A/B: controle × sistema</h1>
+          <p class="suave">Um mês simulado em uma filial: metade das rotas com baixa declarada (como hoje), metade com o Entrega Comprovada. As premissas são hipóteses; o piloto real troca cada uma por medição.</p></div></div>
+        <details class="cartao" id="caixa-premissas">
+          <summary><b>Premissas da simulação</b> <span class="suave">— ajuste e rode de novo</span></summary>
+          <div class="premissas" id="premissas"></div>
+          <div class="botoes"><button id="btn-simular">Rodar simulação</button><button class="secundario" id="btn-padrao">Voltar ao padrão</button></div>
+        </details>
+        <div class="comparativo" id="comparativo"></div>
+        <div class="cartao" style="margin-top:14px">
+          <h3>Contestações por mil entregas, dia a dia</h3>
+          <div class="legenda"><span><span class="marcador sistema"></span>Com o sistema</span><span><span class="marcador controle"></span>Controle (baixa declarada)</span></div>
+          <div class="grafico" id="g-contest"></div>
+        </div>
+        <div class="grade" style="margin-top:0">
+          <div class="cartao"><h3>Por que os clientes contestam</h3><p class="suave">Total do mês, por motivo</p><div id="motivos"></div></div>
+          <div class="cartao"><h3>Sensibilidade</h3><p class="suave">Redução de contestações conforme as duas premissas mais incertas</p><div id="sens"></div></div>
+        </div>
+      </div>
+
+      <div data-conteudo="operacao" class="oculto">
+        <div class="cab-pagina"><div><h1>Operação</h1></div></div>
+        <div class="cartao">
+          <h3>Montar rota</h3>
+          <p class="suave">Marque os pedidos na ordem de entrega: a ordem dos cliques vira a ordem da rota.</p>
+          <label for="rota-codigo">Código da rota</label><input id="rota-codigo" placeholder="R-1130-03">
+          <label for="rota-motorista">Motorista</label><select id="rota-motorista"></select>
+          <label>Pedidos disponíveis</label><div id="rota-pedidos" class="suave"></div>
+          <p id="rota-ordem" class="suave"></p>
+          <div class="botoes"><button id="btn-criar-rota">Criar rota</button></div>
+        </div>
+        <div class="cartao">
+          <h3>Retenção de dados (LGPD)</h3>
+          <p class="suave">Remove fotos e coordenadas das tentativas mais antigas que o prazo de guarda, exceto de pedidos com contestação aberta.</p>
+          <div class="botoes"><button class="escuro" id="btn-retencao">Aplicar retenção agora</button></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="comum.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    let token = ler("ec_sac_token", "");
+    const cab = () => ({ "X-SAC-Token": token });
+    const num = (v, casas = 1) => v === null || v === undefined ? "—" : Number(v).toLocaleString("pt-BR", { maximumFractionDigits: casas, minimumFractionDigits: 0 });
+    const tempo = h => h === null || h === undefined ? "—" : h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : h < 48 ? `${num(h)} h` : `${num(h / 24)} dias`;
+
+    async function entrar() {
+      token = $("token").value.trim() || token;
+      try {
+        await api("/api/sac/kpis", { headers: cab() });
+        guardar("ec_sac_token", token);
+        $("tela-login").classList.add("oculto");
+        $("painel").classList.remove("oculto");
+        $("btn-sair").classList.remove("oculto");
+        abrirAba(location.hash.slice(1) || "visao");
+      } catch (e) {
+        $("tela-login").classList.remove("oculto");
+        if (token) aviso($("msg-login"), "erro", e.message);
+      }
+    }
+
+    function abrirAba(nome) {
+      const fns = { visao: carregarVisao, ocorrencias: carregarOcorrencias, pedidos: carregarPedidos, piloto: carregarPiloto, operacao: carregarOperacao };
+      if (!fns[nome]) nome = "visao";
+      document.querySelectorAll(".abas button").forEach(b => b.classList.toggle("ativa", b.dataset.aba === nome));
+      document.querySelectorAll("[data-conteudo]").forEach(d => d.classList.toggle("oculto", d.dataset.conteudo !== nome));
+      $("msg").classList.add("oculto");
+      history.replaceState(null, "", "#" + nome);
+      fns[nome]();
+      contarOcorrencias();
+    }
+
+    async function contarOcorrencias() {
+      try {
+        const n = (await api("/api/sac/ocorrencias?abertas=true", { headers: cab() })).length;
+        $("cont-ocorr").textContent = n;
+        $("cont-ocorr").classList.toggle("oculto", n === 0);
+      } catch (_) {}
+    }
+
+    function tabela(cols, linhas, numericas = []) {
+      if (!linhas.length) return "<p class='suave' style='padding:16px;margin:0'>Sem dados ainda.</p>";
+      const cl = i => numericas.includes(i) ? ' class="num"' : "";
+      return `<table><tr>${cols.map((c, i) => `<th${cl(i)}>${esc(c)}</th>`).join("")}</tr>${linhas.map(l => `<tr>${l.map((v, i) => `<td${cl(i)}>${esc(v)}</td>`).join("")}</tr>`).join("")}</table>`;
+    }
+
+    async function carregarVisao() {
+      const k = await api("/api/sac/kpis", { headers: cab() });
+      const principais = [
+        [num(k.contestacoes_por_mil_entregas), "", "Contestações por mil entregas", "Contestações ÷ entregas concluídas × 1.000"],
+        [num(k.entrega_primeira_tentativa_pct), "%", "Entregas na 1ª tentativa", "Entregues sem tentativa de ausente antes ÷ entregues"],
+        [tempo(k.tempo_medio_resposta_sac_h), "", "Tempo médio de resposta do SAC", "Média entre abrir e resolver cada contestação"],
+      ];
+      $("kpis").innerHTML = principais.map(([v, u, r, d]) => `<div class="cartao kpi principal"><div class="valor">${esc(v)}<span class="unidade">${u}</span></div><div class="rotulo">${r}</div><div class="definicao">${d}</div></div>`).join("");
+      const sec = [
+        [k.contestacoes_abertas, "contestações abertas"],
+        [`${k.entregues}/${k.pedidos}`, "pedidos entregues"],
+        [k.baixas_rejeitadas, "baixas rejeitadas pela validação"],
+        [k.avisos_de_atraso, "clientes avisados de atraso"],
+      ];
+      $("kpis-sec").innerHTML = sec.map(([v, r]) => `<div class="cartao kpi"><div class="valor">${esc(v)}</div><div class="rotulo">${r}</div></div>`).join("");
+      $("t-motorista").innerHTML = tabela(["Motorista", "Baixas aceitas", "Rejeitadas", "Contestações"],
+        Object.entries(k.por_motorista).map(([n, d]) => [n, d.baixas_aceitas, d.baixas_rejeitadas, d.contestacoes]), [1, 2, 3]);
+      $("t-loja").innerHTML = tabela(["Loja", "Pedidos", "Contestações"],
+        Object.entries(k.por_loja).map(([n, d]) => [n, d.pedidos, d.contestacoes]), [1, 2]);
+      $("t-rota").innerHTML = tabela(["Rota", "Pedidos", "Ocorrências"],
+        Object.entries(k.por_rota).map(([n, d]) => [n, d.pedidos, d.ocorrencias]), [1, 2]);
+    }
+
+    async function carregarOcorrencias() {
+      const abertas = $("so-abertas").checked;
+      const lista = await api(`/api/sac/ocorrencias?abertas=${abertas}`, { headers: cab() });
+      const el = $("lista-ocorrencias");
+      if (!lista.length) { el.innerHTML = "<div class='cartao suave'>Nenhuma ocorrência aberta. Quando um cliente contestar, ela aparece aqui com as evidências.</div>"; return; }
+      el.innerHTML = lista.map(o => `<div class="cartao">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${selo(o.tipo)} <b style="font-family:var(--fonte-sinal);font-size:18px">${esc(o.pedido)}</b> <span class="suave">aberta ${dataHora(o.criada_em)}</span></div>
+            <button class="secundario" data-pedido="${esc(o.pedido)}">Ver evidências</button>
+          </div>
+          <p style="margin-top:10px">${esc(o.descricao)}</p>
+          ${o.resolvida_em ? `<p class="suave">Resolvida ${dataHora(o.resolvida_em)}: ${esc(o.resolucao)}</p>` : `
+            <label>Resolução</label><textarea rows="2" data-res="${o.id}" placeholder="O que foi verificado e decidido"></textarea>
+            <div class="botoes"><button data-resolver="${o.id}">Resolver</button></div>`}
+        </div>`).join("");
+      el.querySelectorAll("[data-pedido]").forEach(b => b.onclick = () => { abrirAba("pedidos"); abrirPedido(b.dataset.pedido); });
+      el.querySelectorAll("[data-resolver]").forEach(b => b.onclick = async () => {
+        const id = b.dataset.resolver;
+        try {
+          await api(`/api/sac/ocorrencias/${id}/resolver`, { metodo: "POST", headers: cab(), json: { resolucao: el.querySelector(`[data-res="${id}"]`).value } });
+          carregarOcorrencias(); contarOcorrencias();
+        } catch (e) { aviso($("msg"), "erro", e.message); }
+      });
+    }
+
+    async function carregarPedidos() {
+      const lista = await api("/api/sac/pedidos", { headers: cab() });
+      $("lista-pedidos").innerHTML = `<table><tr><th>Pedido</th><th>Status</th><th>Loja</th><th>Cliente</th><th>Rota</th><th class="num">Ocorr. abertas</th></tr>` +
+        lista.map(p => `<tr><td><a href="#" data-cod="${esc(p.codigo)}">${esc(p.codigo)}</a></td><td>${selo(p.status)}</td><td>${esc(p.loja)}</td><td>${esc(p.cliente_nome)}</td><td>${esc(p.rota || "—")}</td><td class="num">${p.ocorrencias_abertas}</td></tr>`).join("") + "</table>";
+      $("lista-pedidos").querySelectorAll("[data-cod]").forEach(a => a.onclick = ev => { ev.preventDefault(); abrirPedido(a.dataset.cod); });
+    }
+
+    async function abrirPedido(codigo) {
+      $("busca").value = codigo;
+      try {
+        const p = await api(`/api/sac/pedidos/${encodeURIComponent(codigo)}`, { headers: cab() });
+        const tent = p.tentativas.map(t => {
+          const foto = t.com_foto
+            ? `<a href="/api/sac/fotos/${t.id}?token=${encodeURIComponent(token)}" target="_blank"><img src="/api/sac/fotos/${t.id}?token=${encodeURIComponent(token)}" alt="Foto da tentativa"></a>`
+            : `<div class="sem-foto">${t.dados_pessoais_removidos ? "Foto removida (retenção LGPD)" : "Sem foto"}</div>`;
+          const mapa = t.latitude !== null ? `<a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${t.latitude}&mlon=${t.longitude}#map=18/${t.latitude}/${t.longitude}">ver posição no mapa</a>` : "";
+          return `<div class="evidencia">${foto}<div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${t.tipo === "ENTREGA" ? "Entrega" : "Cliente ausente"}</b> ${t.aceita ? `<span class="selo ok">aceita</span>` : `<span class="selo erro">rejeitada</span>`} <span class="suave">${dataHora(t.capturado_em)} · ${esc(t.motorista)}</span></div>
+              <div class="fatos">
+                <span>${t.distancia_m !== null ? `<b>${num(t.distancia_m)} m</b> do endereço` : "distância não calculada"}</span>
+                <span>GPS <b>±${num(t.precisao_m, 0)} m</b></span>
+                ${t.tipo === "ENTREGA" ? `<span>${t.pin_confirmado ? "<b>PIN do cliente confirmado</b>" : "PIN não confirmado"}</span>` : ""}
+                ${mapa ? `<span>${mapa}</span>` : ""}
+              </div>
+              ${t.motivo_rejeicao ? `<div class="aviso erro">${esc(t.motivo_rejeicao)}</div>` : ""}
+            </div></div>`;
+        }).join("");
+        $("detalhe").innerHTML = `<div class="cartao">
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h3 style="margin:0;font-size:22px">${esc(p.codigo)} <span class="suave" style="font-family:var(--fonte);font-size:15px;font-weight:400">· ${esc(p.loja)}</span></h3>${selo(p.status)}</div>
+            <div class="fatos" style="margin:8px 0 14px">
+              <span><b>${esc(p.cliente_nome)}</b> · ${esc(p.cliente_telefone)}</span><span>${esc(p.endereco)}</span>
+              <span>Rota ${esc(p.rota || "—")} · ${esc(p.motorista || "sem motorista")}</span><span>Janela ${esc(janelaTexto(p.janela))}</span>
+              ${p.pin_bloqueado ? "<span><b>PIN bloqueado</b></span>" : p.pin_erros ? `<span>${p.pin_erros} PIN(s) errado(s)</span>` : ""}
+            </div>
+            <h3>Evidências</h3>
+            ${tent || "<p class='suave'>Nenhuma tentativa registrada.</p>"}
+            <h3 style="margin-top:16px">Ocorrências</h3>
+            ${p.ocorrencias.length ? p.ocorrencias.map(o => `<p>${selo(o.tipo)} ${esc(o.descricao)} <span class="suave">${dataHora(o.criada_em)}${o.resolvida_em ? " · resolvida" : " · aberta"}</span></p>`).join("") : "<p class='suave'>Nenhuma.</p>"}
+          </div>`;
+        $("detalhe").scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (e) { aviso($("msg"), "erro", e.message); }
+    }
+
+    // ---------------- Piloto A/B ----------------
+    const CAMPOS = [
+      ["dias", "Dias de piloto", 1], ["entregas_por_dia", "Entregas por dia, por grupo", 1],
+      ["taxa_baixa_indevida", "Baixas indevidas hoje (%)", 100], ["taxa_ausente_falso", "“Ausente” sem ir ao local hoje (%)", 100],
+      ["taxa_ausente_real", "Cliente realmente ausente (%)", 100], ["reducao_baixa_indevida", "Efeito: menos baixas indevidas (%)", 100],
+      ["reducao_ausente_falso", "Efeito: menos “ausente” falso (%)", 100], ["reducao_ausente_real_por_aviso", "Efeito do aviso de atraso na ausência (%)", 100],
+      ["resposta_controle_h", "Resposta do SAC hoje (horas)", 1], ["resposta_sistema_h", "Resposta com evidência (horas)", 1],
+      ["semente", "Semente do sorteio", 1],
+    ];
+    let ultimoPiloto = null;
+
+    function lerPremissas() {
+      const p = {};
+      for (const [k, , f] of CAMPOS) { const v = $("pr-" + k).value; if (v !== "") p[k] = f === 100 ? Number(v) / 100 : Number(v); }
+      return p;
+    }
+
+    function preencherPremissas(p) {
+      $("premissas").innerHTML = CAMPOS.map(([k, r, f]) => `<div><label for="pr-${k}">${r}</label><input id="pr-${k}" type="number" step="any" value="${+(p[k] * f).toFixed(4)}"></div>`).join("");
+    }
+
+    async function carregarPiloto(premissas) {
+      try {
+        const r = await api("/api/sac/piloto", { metodo: "POST", headers: cab(), json: premissas || {} });
+        ultimoPiloto = r;
+        if (!premissas) preencherPremissas(r.premissas);
+        desenharPiloto(r);
+      } catch (e) { aviso($("msg"), "erro", e.message); }
+    }
+
+    function desenharPiloto(r) {
+      const c = r.totais.controle, s = r.totais.sistema, v = r.variacao_pct;
+      const cards = [
+        ["Contestações por mil entregas", num(s.contestacoes_por_mil_entregas), num(c.contestacoes_por_mil_entregas), v.contestacoes_por_mil_entregas, true],
+        ["Entregas na 1ª tentativa", num(s.entrega_primeira_tentativa_pct) + "%", num(c.entrega_primeira_tentativa_pct) + "%", v.entrega_primeira_tentativa_pct, false],
+        ["Tempo médio de resposta do SAC", tempo(s.tempo_medio_resposta_sac_h), tempo(c.tempo_medio_resposta_sac_h), v.tempo_medio_resposta_sac_h, true],
+      ];
+      $("comparativo").innerHTML = cards.map(([nome, vs, vc, var_, menorMelhor]) => {
+        const melhor = var_ !== null && (menorMelhor ? var_ < 0 : var_ > 0);
+        return `<div class="cartao kpi principal"><div class="rotulo" style="margin:0 0 8px;font-weight:600;color:var(--texto)">${nome}</div>
+          <div class="linha-cmp"><span><span class="marcador sistema"></span>Com o sistema</span><b>${vs}</b></div>
+          <div class="linha-cmp"><span><span class="marcador controle"></span>Controle</span><b>${vc}</b></div>
+          <div class="definicao"><span class="variacao ${melhor ? "melhor" : "pior"}">${var_ === null ? "—" : (var_ > 0 ? "+" : "") + num(var_) + "%"} · ${melhor ? "melhor" : "pior"} com o sistema</span></div></div>`;
+      }).join("");
+      graficoLinhas($("g-contest"), r.serie, "contestacoes_por_mil_entregas", "por mil");
+      const motivos = [["nao_recebeu", "Não recebeu (baixa indevida)"], ["ausente_contestado", "Contesta o “ausente”"], ["contestacao_indevida", "Contestação sem razão"]];
+      const maxM = Math.max(1, ...motivos.flatMap(([k]) => [c.motivos[k], s.motivos[k]]));
+      $("motivos").innerHTML = motivos.map(([k, nome]) => `<div style="margin:12px 0">
+          <div style="display:flex;justify-content:space-between;font-size:14px"><span>${nome}</span></div>
+          <div style="display:grid;grid-template-columns:1fr 48px;gap:8px;align-items:center;margin-top:4px">
+            <div class="barra-motivo"><span style="width:${c.motivos[k] / maxM * 100}%;background:var(--serie-controle)"></span></div><span class="suave num" style="text-align:right">${c.motivos[k]}</span>
+            <div class="barra-motivo"><span style="width:${s.motivos[k] / maxM * 100}%;background:var(--serie-sistema)"></span></div><span class="suave num" style="text-align:right">${s.motivos[k]}</span>
+          </div></div>`).join("") +
+        `<div class="legenda"><span><span class="marcador controle"></span>Controle</span><span><span class="marcador sistema"></span>Com o sistema</span></div>`;
+      const sens = r.sensibilidade;
+      const tom = x => `rgba(30,142,90,${Math.min(0.85, Math.abs(x) / 100)})`;
+      $("sens").innerHTML = `<table class="sens"><tr><th>Baixas indevidas hoje ↓ / efeito do sistema →</th>${sens.efeitos_reducao_baixa_indevida.map(e => `<th class="num">${num(e * 100, 0)}%</th>`).join("")}</tr>` +
+        sens.linhas.map(l => `<tr><td>${num(l.taxa_baixa_indevida * 100)}%</td>${l.reducao_contestacoes_pct.map(x => `<td class="num" style="background:${tom(x)};color:${Math.abs(x) > 55 ? "#fff" : "var(--texto)"}">${num(x)}%</td>`).join("")}</tr>`).join("") +
+        `</table><p class="suave" style="margin-top:10px">Se a geocerca não reduzir os “ausentes” falsos, a redução cai para <b>${num(sens.reducao_sem_efeito_em_ausentes_pct)}%</b>: é a premissa que mais pesa.</p>`;
+    }
+
+    function graficoLinhas(el, serie, chave, unidade) {
+      const W = 960, H = 280, m = { l: 44, r: 96, t: 14, b: 30 };
+      const xs = serie.map(d => d.dia);
+      const vals = serie.flatMap(d => [d.controle[chave], d.sistema[chave]]).filter(v => v !== null);
+      const maxY = Math.max(1, ...vals) * 1.1;
+      const x = d => m.l + (d - xs[0]) / Math.max(1, xs[xs.length - 1] - xs[0]) * (W - m.l - m.r);
+      const y = v => m.t + (1 - v / maxY) * (H - m.t - m.b);
+      const passo = maxY > 40 ? 10 : maxY > 20 ? 5 : maxY > 8 ? 2 : 1;
+      let grade = "";
+      for (let g = 0; g <= maxY; g += passo) grade += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(g)}" y2="${y(g)}" stroke="#e6eaee"/><text x="${m.l - 8}" y="${y(g) + 4}" text-anchor="end" font-size="12" fill="#5b6672">${g}</text>`;
+      const eixoX = xs.filter(d => d === 1 || d % 5 === 0).map(d => `<text x="${x(d)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="#5b6672">dia ${d}</text>`).join("");
+      const linha = (g, cor) => `<path d="${serie.map((d, i) => `${i ? "L" : "M"}${x(d.dia).toFixed(1)},${y(d[g][chave] ?? 0).toFixed(1)}`).join("")}" fill="none" stroke="${cor}" stroke-width="2" stroke-linejoin="round"/>`;
+      const ult = serie[serie.length - 1];
+      const rotulo = (g, cor, nome) => `<text x="${x(ult.dia) + 8}" y="${y(ult[g][chave] ?? 0) + 4}" font-size="12.5" font-weight="600" fill="#1d232a"><tspan fill="${cor}">●</tspan> ${nome}</text>`;
+      el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Contestações por mil entregas por dia, controle e sistema">
+          ${grade}${eixoX}${linha("controle", "#f47230")}${linha("sistema", "#257de0")}
+          ${rotulo("controle", "#f47230", "Controle")}${rotulo("sistema", "#257de0", "Sistema")}
+          <line id="cruz" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" stroke="#22272e" stroke-dasharray="3 3" opacity="0"/>
+          <circle id="pc" r="5" fill="#f47230" stroke="#fff" stroke-width="2" opacity="0"/><circle id="ps" r="5" fill="#257de0" stroke="#fff" stroke-width="2" opacity="0"/>
+          <rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent" id="alvo"/></svg><div class="dica oculto"></div>`;
+      const svg = el.querySelector("svg"), dica = el.querySelector(".dica");
+      const mover = ev => {
+        const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+        const loc = pt.matrixTransform(svg.getScreenCTM().inverse());
+        const d = serie.reduce((a, b) => Math.abs(x(b.dia) - loc.x) < Math.abs(x(a.dia) - loc.x) ? b : a);
+        const cx = x(d.dia);
+        svg.querySelector("#cruz").setAttribute("x1", cx); svg.querySelector("#cruz").setAttribute("x2", cx); svg.querySelector("#cruz").setAttribute("opacity", 1);
+        for (const [id, g] of [["pc", "controle"], ["ps", "sistema"]]) { const c = svg.querySelector("#" + id); c.setAttribute("cx", cx); c.setAttribute("cy", y(d[g][chave] ?? 0)); c.setAttribute("opacity", 1); }
+        const r = svg.getBoundingClientRect();
+        dica.style.left = (cx / W * r.width) + "px"; dica.style.top = (y(Math.max(d.controle[chave] ?? 0, d.sistema[chave] ?? 0)) / H * r.height) + "px";
+        dica.innerHTML = `<b>Dia ${d.dia}</b><br>Controle: ${num(d.controle[chave])} ${unidade}<br>Sistema: ${num(d.sistema[chave])} ${unidade}`;
+        dica.classList.remove("oculto");
+      };
+      svg.querySelector("#alvo").addEventListener("pointermove", mover);
+      svg.querySelector("#alvo").addEventListener("pointerleave", () => { dica.classList.add("oculto"); ["cruz", "pc", "ps"].forEach(i => svg.querySelector("#" + i).setAttribute("opacity", 0)); });
+    }
+
+    // ---------------- Operação ----------------
+    let selecionados = [];
+    async function carregarOperacao() {
+      const [mots, criados, ausentes] = await Promise.all([
+        api("/api/sac/motoristas", { headers: cab() }),
+        api("/api/sac/pedidos?status=CRIADO", { headers: cab() }),
+        api("/api/sac/pedidos?status=CLIENTE_AUSENTE", { headers: cab() }),
+      ]);
+      $("rota-motorista").innerHTML = mots.map(m => `<option value="${m.id}">${esc(m.nome)} · ${esc(m.filial)}</option>`).join("");
+      const disp = [...criados, ...ausentes].filter(p => !p.rota || p.status === "CLIENTE_AUSENTE");
+      selecionados = [];
+      $("rota-ordem").textContent = "";
+      $("rota-pedidos").innerHTML = disp.length
+        ? disp.map(p => `<label class="check"><input type="checkbox" value="${esc(p.codigo)}"> ${esc(p.codigo)} · ${esc(p.cliente_nome)} · ${esc(NOMES_STATUS[p.status])}</label>`).join("")
+        : "Nenhum pedido aguardando rota.";
+      $("rota-pedidos").querySelectorAll("input").forEach(c => c.onchange = () => {
+        selecionados = c.checked ? [...selecionados, c.value] : selecionados.filter(x => x !== c.value);
+        $("rota-ordem").textContent = selecionados.length ? "Ordem: " + selecionados.join(" → ") : "";
+      });
+    }
+
+    $("btn-criar-rota").onclick = async () => {
+      try {
+        const r = await api("/api/sac/rotas", { metodo: "POST", headers: cab(), json: {
+          codigo: $("rota-codigo").value.trim(), motorista_id: Number($("rota-motorista").value), pedidos: selecionados } });
+        aviso($("msg"), "ok", `Rota ${r.codigo} criada para ${r.motorista} com ${r.pedidos.length} pedido(s).`);
+        carregarOperacao();
+      } catch (e) { aviso($("msg"), "erro", e.message); }
+    };
+    $("btn-retencao").onclick = async () => {
+      try {
+        const r = await api("/api/sac/retencao/aplicar", { metodo: "POST", headers: cab() });
+        aviso($("msg"), "ok", `Retenção aplicada: ${r.anonimizadas} tentativa(s) anonimizada(s), ${r.preservadas_por_contestacao} preservada(s) por contestação aberta.`);
+      } catch (e) { aviso($("msg"), "erro", e.message); }
+    };
+
+    document.querySelectorAll(".abas button").forEach(b => b.onclick = () => abrirAba(b.dataset.aba));
+    $("so-abertas").onchange = carregarOcorrencias;
+    $("btn-atualizar").onclick = carregarVisao;
+    $("btn-buscar").onclick = () => abrirPedido($("busca").value.trim());
+    $("busca").addEventListener("keydown", e => e.key === "Enter" && abrirPedido($("busca").value.trim()));
+    $("btn-simular").onclick = () => carregarPiloto(lerPremissas());
+    $("btn-padrao").onclick = () => carregarPiloto();
+    $("btn-entrar").onclick = entrar;
+    $("token").addEventListener("keydown", e => e.key === "Enter" && entrar());
+    $("btn-sair").onclick = () => { localStorage.removeItem("ec_sac_token"); location.reload(); };
+    if (token) entrar(); else $("tela-login").classList.remove("oculto");
+  </script>
+</body>
+</html>

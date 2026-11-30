@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rastreio · Entrega Comprovada</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="./"><span class="marca-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke="#22272e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="marca-nome">Entrega Comprovada<small>Rastreie seu pedido</small></span></a>
+  </header>
+  <main class="estreito">
+    <form class="cartao busca" id="form-busca">
+      <div><label for="codigo" style="margin-top:0">Código do pedido</label>
+        <input id="codigo" placeholder="BW1001" autocomplete="off"></div>
+      <div><label for="tel" style="margin-top:0">Final do telefone</label>
+        <input id="tel" inputmode="numeric" maxlength="4" placeholder="0001"></div>
+      <button id="btn-consultar" type="submit">Consultar</button>
+    </form>
+    <div id="msg" class="oculto"></div>
+    <div id="resultado"></div>
+
+    <details class="cartao oculto" id="caixa">
+      <summary><b>Caixa de mensagens (simulação)</b> <span class="suave">— o que o cliente recebe por WhatsApp</span></summary>
+      <div id="mensagens"></div>
+    </details>
+  </main>
+
+  <script src="comum.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    const MANCHETE = {
+      CRIADO: "Aguardando saída para entrega",
+      EM_ROTA: "Saiu para entrega",
+      ENTREGUE: "Entregue e comprovado",
+      CLIENTE_AUSENTE: "Tentamos entregar",
+    };
+    const TEXTO = {
+      CRIADO: "Seu pedido está com a transportadora e aguarda a rota de entrega.",
+      EM_ROTA: "Você recebeu um PIN por WhatsApp. Informe-o ao entregador só quando estiver com o produto em mãos.",
+      ENTREGUE: "A entrega foi confirmada com o seu PIN, uma foto e a localização do entregador.",
+      CLIENTE_AUSENTE: "O entregador esteve no seu endereço (posição e foto registradas) e não encontrou ninguém. Haverá nova tentativa.",
+    };
+
+    function fatos(h) {
+      const f = [];
+      if (h.pin_confirmado) f.push("<b>PIN confirmado</b>");
+      if (h.com_foto) f.push("foto registrada");
+      if (h.distancia_m !== null) f.push(`a <b>${Math.round(h.distancia_m)} m</b> do seu endereço`);
+      return f.length ? `<div class="fatos">${f.map(x => `<span>${x}</span>`).join("")}</div>` : "";
+    }
+
+    function linhaDoTempo(p) {
+      const itens = [`<li class="feito"><span class="marco"></span><div class="titulo">Pedido com a transportadora</div></li>`];
+      if (p.status !== "CRIADO") {
+        itens.push(`<li class="${p.status === "EM_ROTA" && !p.historico.length ? "atual" : "feito"}"><span class="marco"></span><div class="titulo">Saiu para entrega</div><div class="suave">PIN enviado por WhatsApp</div></li>`);
+      }
+      for (const h of p.historico) {
+        const entrega = h.tipo === "ENTREGA";
+        itens.push(`<li class="${entrega ? "feito" : "alerta"}"><span class="marco"></span>
+          <div class="titulo">${entrega ? "Entregue" : "Tentativa: ninguém atendeu"} <span class="suave">· ${dataHora(h.capturado_em)}</span></div>${fatos(h)}</li>`);
+      }
+      if (p.status !== "ENTREGUE") {
+        itens.push(`<li class="${p.status === "EM_ROTA" ? "atual" : ""}"><span class="marco"></span><div class="titulo">Entrega</div><div class="suave">Previsão: ${esc(janelaTexto(p.janela))}</div></li>`);
+      }
+      return `<ul class="linha-tempo">${itens.join("")}</ul>`;
+    }
+
+    async function consultar(ev) {
+      ev?.preventDefault();
+      const codigo = $("codigo").value.trim().toUpperCase(), tel = $("tel").value.trim();
+      $("msg").classList.add("oculto");
+      try {
+        const p = await api(`/api/rastreio/${encodeURIComponent(codigo)}?tel=${encodeURIComponent(tel)}`);
+        const atrasado = p.janela.prevista && p.status === "EM_ROTA";
+        const podeContestar = ["ENTREGUE", "CLIENTE_AUSENTE"].includes(p.status) && !p.contestacao_aberta;
+        const alvo = p.janela.prevista || p.janela.prometida;
+        $("resultado").innerHTML = `<div class="cartao rastreio-hero">
+            <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="suave">Pedido ${esc(p.codigo)}</span>${selo(p.status)}</div>
+            <div class="status-grande">${atrasado ? "Saiu para entrega, com atraso" : MANCHETE[p.status]}</div>
+            <p class="suave" style="font-size:15px">${esc(TEXTO[p.status])}</p>
+            ${p.status !== "ENTREGUE" ? `<div class="janela"><span class="suave">${atrasado ? "Nova previsão" : "Janela de entrega"}</span><b>${hora(alvo.inicio)} – ${hora(alvo.fim)}</b></div>` : ""}
+            ${atrasado ? `<div class="aviso info">Seu pedido vai atrasar. Avisamos antes, com a nova previsão: ${hora(p.janela.prevista.inicio)}–${hora(p.janela.prevista.fim)}.</div>` : ""}
+            ${p.contestacao_aberta ? `<div class="aviso info">Sua contestação está em análise pelo SAC, com as evidências da entrega.</div>` : ""}
+          </div>
+          <div class="cartao"><h3>Histórico comprovado</h3>${linhaDoTempo(p)}</div>
+          ${podeContestar ? `<div class="cartao"><h3>Não foi isso que aconteceu?</h3>
+            <p class="suave">O SAC recebe sua contestação junto com a foto, a posição e o PIN registrados.</p>
+            <label for="motivo">Conte o que houve</label><textarea id="motivo" rows="3" placeholder="Ex.: não recebi o produto; não houve tentativa de entrega"></textarea>
+            <div class="botoes"><button id="btn-contestar">Contestar</button></div></div>` : ""}`;
+        if (podeContestar) $("btn-contestar").onclick = () => contestar(codigo, tel);
+        carregarMensagens(codigo, tel);
+        history.replaceState(null, "", `?codigo=${encodeURIComponent(codigo)}&tel=${encodeURIComponent(tel)}`);
+      } catch (e) {
+        $("resultado").innerHTML = "";
+        $("caixa").classList.add("oculto");
+        aviso($("msg"), "erro", e.status === 404 ? "Pedido não encontrado. Confira o código e o final do telefone." : e.message);
+      }
+    }
+
+    async function contestar(codigo, tel) {
+      try {
+        const r = await api(`/api/rastreio/${encodeURIComponent(codigo)}/contestar`, { metodo: "POST", json: { tel, motivo: $("motivo").value } });
+        await consultar();
+        aviso($("msg"), "ok", `${r.mensagem} Protocolo ${r.protocolo}.`);
+      } catch (e) { aviso($("msg"), "erro", e.message); }
+    }
+
+    async function carregarMensagens(codigo, tel) {
+      try {
+        const msgs = await api(`/api/dev/mensagens/${encodeURIComponent(codigo)}?tel=${encodeURIComponent(tel)}`);
+        $("mensagens").innerHTML = msgs.length
+          ? msgs.map(m => `<div class="msg-wpp"><span class="suave">${dataHora(m.criada_em)} · ${esc(m.canal)}</span><br>${esc(m.mensagem)}</div>`).join("")
+          : "<p class='suave'>Nenhuma mensagem ainda.</p>";
+        $("caixa").classList.remove("oculto");
+      } catch (_) {
+        $("caixa").classList.add("oculto"); // fora do modo demo
+      }
+    }
+
+    $("form-busca").onsubmit = consultar;
+    const q = new URLSearchParams(location.search);
+    if (q.get("codigo")) { $("codigo").value = q.get("codigo"); $("tel").value = q.get("tel") || ""; if (q.get("tel")) consultar(); }
+  </script>
+</body>
+</html>

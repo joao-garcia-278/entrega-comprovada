@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Motorista · Entrega Comprovada</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="./"><span class="marca-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke="#22272e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="marca-nome">Entrega Comprovada<small>App do motorista</small></span></a>
+    <div class="direita">
+      <span id="rede"></span>
+      <button class="secundario oculto" id="btn-pendentes"></button>
+      <button class="secundario oculto" id="btn-sair">Sair</button>
+    </div>
+  </header>
+
+  <main class="estreito">
+    <section id="tela-login" class="cartao oculto">
+      <h3>Entrar</h3>
+      <label for="token">Token do motorista</label>
+      <input id="token" autocomplete="off" placeholder="ex.: mot-carlos-demo">
+      <div class="botoes"><button id="btn-entrar">Entrar</button></div>
+      <div id="msg-login" class="oculto"></div>
+    </section>
+
+    <section id="tela-rota" class="oculto">
+      <p id="ola" class="suave"></p>
+      <div id="msg" class="oculto"></div>
+      <div class="rota-cab" id="cab-rota"></div>
+      <div class="cartao">
+        <label for="modo-posicao" style="margin-top:0">Posição do motorista (demonstração)</label>
+        <select id="modo-posicao">
+          <option value="endereco">Simulada: no endereço da entrega</option>
+          <option value="longe">Simulada: a 1 km do endereço</option>
+          <option value="gps">GPS real do aparelho</option>
+        </select>
+      </div>
+      <div id="paradas"></div>
+    </section>
+  </main>
+
+  <template id="tpl-form">
+    <div class="rodape-cartao form-baixa">
+      <label class="arquivo-foto">
+        <input type="file" accept="image/*" capture="environment" class="f-foto">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        <span class="f-foto-txt">Tirar foto do produto (ou da fachada, se ausente)</span>
+      </label>
+      <label>PIN que o cliente informou</label>
+      <input class="f-pin pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="• • • •" aria-label="PIN de 4 dígitos">
+      <div class="botoes">
+        <button class="f-entregar largo">Confirmar entrega</button>
+        <button class="secundario f-ausente largo">Cliente ausente</button>
+      </div>
+      <div class="f-msg oculto"></div>
+    </div>
+  </template>
+
+  <script src="comum.js"></script>
+  <script>
+    const FILA = "ec_fila_baixas";
+    let token = ler("ec_motorista_token", "");
+    let rota = null;
+
+    const $ = id => document.getElementById(id);
+    const cab = () => ({ "X-Motorista-Token": token });
+
+    function atualizarRede() {
+      $("rede").textContent = navigator.onLine ? "● online" : "○ sem sinal";
+      const n = ler(FILA, []).length;
+      $("btn-pendentes").classList.toggle("oculto", n === 0);
+      $("btn-pendentes").textContent = `Enviar pendentes (${n})`;
+    }
+
+    async function entrar() {
+      token = $("token").value.trim() || token;
+      try {
+        const eu = await api("/api/motorista/me", { headers: cab() });
+        guardar("ec_motorista_token", token);
+        $("tela-login").classList.add("oculto");
+        $("tela-rota").classList.remove("oculto");
+        $("btn-sair").classList.remove("oculto");
+        $("ola").textContent = `Olá, ${eu.nome} · filial ${eu.filial}`;
+        $("modo-posicao").value = ler("ec_modo_posicao", "endereco");
+        await carregarRota();
+        enviarPendentes();
+      } catch (e) {
+        $("tela-login").classList.remove("oculto");
+        if (token) aviso($("msg-login"), "erro", e.message);
+      }
+    }
+
+    async function carregarRota() {
+      try {
+        rota = await api("/api/motorista/rota", { headers: cab() });
+      } catch (e) {
+        aviso($("msg"), "erro", "Não foi possível carregar a rota: " + e.message);
+        return;
+      }
+      desenharRota();
+    }
+
+    function desenharRota() {
+      const c = $("cab-rota"), lista = $("paradas");
+      lista.innerHTML = "";
+      if (!rota) {
+        c.innerHTML = "<h3>Nenhuma rota para hoje</h3><p class='suave'>Fale com a operação.</p>";
+        return;
+      }
+      const total = rota.paradas.length;
+      const feitas = rota.paradas.filter(p => ["ENTREGUE", "CLIENTE_AUSENTE"].includes(p.status)).length;
+      const pend = rota.paradas.filter(p => p.status === "EM_ROTA").length;
+      c.innerHTML = `<h3>Rota ${esc(rota.codigo)}</h3>
+        <div class="progresso" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${feitas}"><span style="width:${total ? feitas / total * 100 : 0}%"></span></div>
+        <p class="suave">${feitas} de ${total} paradas concluídas${rota.iniciada ? ` · ${pend} ${pend === 1 ? "pendente" : "pendentes"}` : " · rota ainda não saiu"}</p>
+        <div class="botoes">
+          ${rota.iniciada ? `<button class="secundario" id="btn-posicao">Atualizar posição e previsões</button>
+                             <button class="secundario" id="btn-transito" title="Só no modo demonstração">Simular trânsito parado</button>`
+                          : `<button id="btn-iniciar">Sair para entrega</button>`}
+        </div>
+        <div id="previsoes"></div>`;
+      if (!rota.iniciada) $("btn-iniciar").onclick = iniciarRota;
+      else {
+        $("btn-posicao").onclick = () => enviarPosicao(false);
+        $("btn-transito").onclick = () => enviarPosicao(true);
+        $("btn-transito").classList.toggle("oculto", $("modo-posicao").value === "gps");
+      }
+
+      for (const p of rota.paradas) lista.appendChild(cartaoParada(p));
+    }
+
+    function cartaoParada(p) {
+      const el = document.createElement("div");
+      const concluida = ["ENTREGUE", "CLIENTE_AUSENTE"].includes(p.status);
+      el.className = "cartao parada" + (concluida ? " concluida" : "");
+      const mapa = `https://www.openstreetmap.org/?mlat=${p.latitude}&mlon=${p.longitude}#map=18/${p.latitude}/${p.longitude}`;
+      el.innerHTML = `<div class="cab">
+          <span class="ordem">${p.ordem}</span>
+          <div><div class="endereco">${esc(p.endereco)}</div>
+          <div class="suave">${esc(p.cliente_nome)} · ${esc(p.codigo)} · janela ${esc(janelaTexto(p.janela))}</div></div>
+          ${selo(p.status)}
+        </div>
+        <div class="acoes-linha"><a class="botao secundario" target="_blank" rel="noopener" href="${mapa}">Ver no mapa</a></div>`;
+      if (p.pin_bloqueado) {
+        el.insertAdjacentHTML("beforeend", `<div class="aviso erro" style="margin:0 18px 14px">PIN bloqueado. Ligue para o SAC antes de entregar.</div>`);
+      }
+      if (rota.iniciada && p.status === "EM_ROTA") {
+        const form = $("tpl-form").content.cloneNode(true);
+        el.appendChild(form);
+        const foto = el.querySelector(".f-foto");
+        foto.onchange = () => {
+          const ok = foto.files.length > 0;
+          foto.parentElement.classList.toggle("com-foto", ok);
+          el.querySelector(".f-foto-txt").textContent = ok ? "Foto pronta — toque para trocar" : "Tirar foto do produto (ou da fachada, se ausente)";
+        };
+        el.querySelector(".f-entregar").onclick = () => registrar(el, p, "ENTREGA");
+        el.querySelector(".f-ausente").onclick = () => registrar(el, p, "AUSENTE");
+      }
+      return el;
+    }
+
+    async function iniciarRota() {
+      try {
+        rota = await api(`/api/motorista/rotas/${rota.id}/iniciar`, { metodo: "POST", headers: cab() });
+        aviso($("msg"), "ok", "Rota iniciada. Cada cliente recebeu o seu PIN por WhatsApp.");
+        desenharRota();
+      } catch (e) { aviso($("msg"), "erro", e.message); }
+    }
+
+    function posicaoAtual(p) {
+      const modo = $("modo-posicao").value;
+      if (modo !== "gps") {
+        const jitter = () => (Math.random() - 0.5) * 0.0006; // até ~35 m
+        const desvio = modo === "longe" ? 0.009 : 0;           // 0,009° de latitude ≈ 1 km
+        return Promise.resolve({ latitude: p.latitude + desvio + jitter(), longitude: p.longitude + jitter(), precisao: 12 });
+      }
+      return new Promise((ok, falha) => {
+        if (!navigator.geolocation) return falha(new Error("Este aparelho não tem GPS disponível."));
+        navigator.geolocation.getCurrentPosition(
+          pos => ok({ latitude: pos.coords.latitude, longitude: pos.coords.longitude, precisao: pos.coords.accuracy }),
+          err => falha(new Error("Não foi possível obter o GPS: " + err.message)),
+          { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+        );
+      });
+    }
+
+    // Reduz a foto para no máximo 1280 px (JPEG), economizando dados móveis.
+    function reduzirFoto(arquivo) {
+      return new Promise((ok, falha) => {
+        const img = new Image();
+        img.onload = () => {
+          const escala = Math.min(1, 1280 / Math.max(img.width, img.height));
+          const cv = document.createElement("canvas");
+          cv.width = Math.round(img.width * escala);
+          cv.height = Math.round(img.height * escala);
+          cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+          URL.revokeObjectURL(img.src);
+          ok(cv.toDataURL("image/jpeg", 0.8));
+        };
+        img.onerror = () => falha(new Error("Arquivo de foto inválido."));
+        img.src = URL.createObjectURL(arquivo);
+      });
+    }
+
+    async function registrar(el, p, tipo) {
+      const msg = el.querySelector(".f-msg");
+      const arquivo = el.querySelector(".f-foto").files[0];
+      const pin = el.querySelector(".f-pin").value.trim();
+      if (!arquivo) return aviso(msg, "erro", "Tire a foto antes de registrar.");
+      if (tipo === "ENTREGA" && !/^\d{4}$/.test(pin)) return aviso(msg, "erro", "Digite o PIN de 4 dígitos que o cliente recebeu.");
+      el.querySelectorAll("button").forEach(b => b.disabled = true);
+      try {
+        const [pos, foto] = await Promise.all([posicaoAtual(p), reduzirFoto(arquivo)]);
+        const registro = {
+          codigo: p.codigo, tipo, pin: tipo === "ENTREGA" ? pin : null,
+          latitude: pos.latitude, longitude: pos.longitude, precisao: pos.precisao,
+          capturado_em: new Date().toISOString(), foto,
+        };
+        const r = await enviarRegistro(registro);
+        if (r === null) {
+          aviso(msg, "info", "Sem sinal: registro salvo no aparelho e será enviado automaticamente.");
+        } else if (r.aceita) {
+          aviso(msg, "ok", tipo === "ENTREGA" ? "Entrega confirmada com PIN, foto e GPS." : "Cliente ausente registrado. O cliente foi avisado com nova janela.");
+          setTimeout(carregarRota, 1200);
+        } else {
+          aviso(msg, "erro", r.motivo);
+        }
+      } catch (e) {
+        aviso(msg, "erro", e.message);
+      } finally {
+        el.querySelectorAll("button").forEach(b => b.disabled = false);
+      }
+    }
+
+    // Envia um registro. Devolve a resposta do servidor ou null se ficou na fila (sem rede).
+    async function enviarRegistro(reg, daFila = false) {
+      const form = new FormData();
+      form.append("tipo", reg.tipo);
+      form.append("latitude", reg.latitude);
+      form.append("longitude", reg.longitude);
+      form.append("precisao_m", reg.precisao);
+      form.append("capturado_em", reg.capturado_em);
+      if (reg.pin) form.append("pin", reg.pin);
+      form.append("foto", await (await fetch(reg.foto)).blob(), "foto.jpg");
+      try {
+        return await api(`/api/motorista/pedidos/${encodeURIComponent(reg.codigo)}/baixa`, { metodo: "POST", headers: cab(), form });
+      } catch (e) {
+        if (e.status === undefined) { // falha de rede, não resposta do servidor
+          if (!daFila) {
+            const fila = ler(FILA, []);
+            fila.push(reg);
+            if (!guardar(FILA, fila)) throw new Error("Sem sinal e sem espaço no aparelho para guardar a foto.");
+            atualizarRede();
+          }
+          return null;
+        }
+        throw e;
+      }
+    }
+
+    let enviando = false;
+    async function enviarPendentes() {
+      if (enviando || !token) return;
+      const fila = ler(FILA, []);
+      if (!fila.length) return atualizarRede();
+      enviando = true;
+      const restantes = [];
+      const resultados = [];
+      for (const reg of fila) {
+        try {
+          const r = await enviarRegistro(reg, true);
+          if (r === null) restantes.push(reg);
+          else resultados.push(`${reg.codigo}: ${r.aceita ? "aceita" : "rejeitada — " + r.motivo}`);
+        } catch (e) {
+          resultados.push(`${reg.codigo}: ${e.message}`);
+        }
+      }
+      guardar(FILA, restantes);
+      enviando = false;
+      atualizarRede();
+      if (resultados.length) {
+        aviso($("msg"), "info", "Pendentes enviados — " + resultados.join(" · "));
+        carregarRota();
+      }
+    }
+
+    async function enviarPosicao(transito) {
+      const pend = rota.paradas.find(p => p.status === "EM_ROTA");
+      if (!pend) return;
+      try {
+        const pos = $("modo-posicao").value !== "gps"
+          ? { latitude: pend.latitude + 0.02, longitude: pend.longitude, precisao: 10 } // ~2 km antes da próxima parada
+          : await posicaoAtual(pend);
+        const form = new FormData();
+        form.append("latitude", pos.latitude);
+        form.append("longitude", pos.longitude);
+        if (transito) form.append("simular_transito", "true");
+        const r = await api(`/api/motorista/rotas/${rota.id}/posicao`, { metodo: "POST", headers: cab(), form });
+        $("previsoes").innerHTML = "<table><tr><th>Pedido</th><th>Chegada prevista</th><th></th></tr>" +
+          r.previsoes.map(x => `<tr><td>${esc(x.pedido)}</td><td>${hora(x.eta)}</td>
+            <td>${x.atrasado ? `<span class="selo ATRASO_PREVISTO">atraso${x.cliente_avisado_agora ? " · cliente avisado" : ""}</span>` : `<span class="selo ok">no prazo</span>`}</td></tr>`).join("") +
+          "</table>";
+      } catch (e) { aviso($("msg"), "erro", e.message); }
+    }
+
+    $("btn-entrar").onclick = entrar;
+    $("token").addEventListener("keydown", e => e.key === "Enter" && entrar());
+    $("btn-sair").onclick = () => { localStorage.removeItem("ec_motorista_token"); location.reload(); };
+    $("btn-pendentes").onclick = enviarPendentes;
+    $("modo-posicao").onchange = e => {
+      guardar("ec_modo_posicao", e.target.value);
+      $("btn-transito")?.classList.toggle("oculto", e.target.value === "gps");
+    };
+    window.addEventListener("online", () => { atualizarRede(); enviarPendentes(); });
+    window.addEventListener("offline", atualizarRede);
+    setInterval(enviarPendentes, 30000);
+
+    atualizarRede();
+    if (token) entrar(); else $("tela-login").classList.remove("oculto");
+  </script>
+</body>
+</html>
