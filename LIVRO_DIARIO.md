@@ -8,17 +8,18 @@ Granularidade: uma entrada por semana de aula, com as decisões, o que foi produ
 
 | Item pedido pelo professor | Onde está |
 |---|---|
-| a) Proposta de consultoria (serviços, cronograma, preço) | Documento "Entrega Comprovada — Proposta de consultoria para a Brasil Web Transportes": https://claude.ai/artifact/33nEtWQUCtaxJSXku9esfx |
+| a) Proposta de consultoria (serviços, cronograma, preço) | Seções 1 a 9 (7 páginas) do documento "Entrega Comprovada — Proposta de consultoria para a Brasil Web Transportes": https://claude.ai/artifact/33nEtWQUCtaxJSXku9esfx |
 | b) Livro diário | Este arquivo |
-| c) Processo (BPMN), atores e papéis | Seção 9 da proposta e slides 13 e 14 do deck final |
+| c) Processo (BPMN), atores e papéis | Parte C do documento da proposta (2 páginas) e slides 13 e 14 do deck final |
 | Apresentação final | Deck "Entrega Comprovada — Proposta de consultoria (apresentação final)": https://claude.ai/artifact/Fzmo17vQDu3Dm9XHYxzfJ5 |
 | Protótipo (produto da consultoria) | Este repositório: `app/`, `scripts/`, `tests/` |
 | Dados do piloto simulado | `docs/piloto/piloto_diario.csv` e `docs/piloto/piloto_resumo.csv` |
 
 ## Entradas
 
-### Semana de 24/11 a 30/11 — apresentação final e proposta
+### Semana de 24/11 a 30/11 — prova e apresentação final
 
+- 24/11: prova da disciplina; não houve aula de projeto nem apresentação.
 - O enunciado do trabalho final (blog da disciplina) pede uma proposta de consultoria. **Decisão:** reposicionar o projeto. O Entrega Comprovada passa a ser a ferramenta que a consultoria usa para obter os KPIs e recomendar melhorias à Brasil Web.
 - **Simulador do piloto A/B** (`app/services/piloto.py`, endpoint `POST /api/sac/piloto`, CLI `python -m scripts.simular_piloto`): um mês em uma filial, 500 entregas por dia por grupo, premissas explícitas e análise de sensibilidade. Ele usa as mesmas definições de KPI que o painel do SAC.
 - Resultado (semente 42): as contestações caem de 25,0 para 4,8 por mil entregas (−81%), a entrega na 1ª tentativa sobe de 91,4% para 94,8% e a resposta do SAC cai de 127 h para 6,3 h.
