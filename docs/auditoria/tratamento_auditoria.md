@@ -25,3 +25,14 @@ Este arquivo registra o que o grupo verificou depois da auditoria feita pelo seg
 ## Observação sobre o próprio auditor
 
 O auditor listou as fontes que consultou (Reclame Aqui) e as que não consultou (blog, código, GitHub). Isso atende o critério da disciplina de exigir que o "Auditor" apresente as fontes.
+
+## Correções aplicadas em 30/11 (Act)
+
+- Proposta, seção 4: explicado que as contagens são sorteadas (127 h em vez de 132 h; 118 em vez de 120) e incluído o link para o código e os dados no GitHub.
+- Proposta, seção 3: o KPI do SAC passou a dizer "até a resolução, não a 1ª resposta"; explicado que a 1ª tentativa conta só pedidos entregues.
+- Proposta, seção 3: 150 m, 100 m e 90 dias marcados como parâmetros de projeto a validar no diagnóstico.
+- Proposta, seção 7: custos de terceiros marcados como estimativa sem cotação formal.
+- Cronograma (documento e deck): implantação em S3–S6 e piloto em S7–S11, para caber os 30 dias. Horas e preço não mudaram.
+- Deck, slide de auditoria: registrado o resultado desta auditoria.
+- Mantido: tempo de resposta público de 5,5 dias, porque o valor de abr.–set. não pôde mais ser conferido no site.
+- A proposta continua com 7 páginas e a parte C com 2.
